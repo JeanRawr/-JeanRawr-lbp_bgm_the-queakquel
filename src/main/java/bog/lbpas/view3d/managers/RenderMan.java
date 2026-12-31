@@ -13,8 +13,10 @@ import bog.lbpas.view3d.renderer.gui.elements.Checkbox;
 import bog.lbpas.view3d.renderer.gui.font.FontRenderer;
 import bog.lbpas.view3d.renderer.gui.ingredients.*;
 import bog.lbpas.view3d.utils.*;
+import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.*;
 
@@ -258,6 +260,80 @@ public class RenderMan {
 
     int prevAASamples = Config.MSAA_SAMPLES;
 
+
+    private Model selectionGridModel;
+
+    private void renderSelectionGrid(View3D mainView)
+    {
+        if (!(mainView.currentScreen instanceof bog.lbpas.view3d.mainWindow.screens.ElementEditing))
+            return;
+
+        float spacing;
+        try
+        {
+            spacing = Float.parseFloat(mainView.ElementEditing.gridSnap.text.trim());
+        }
+        catch (Exception ex)
+        {
+            return;
+        }
+        if (!Float.isFinite(spacing) || spacing <= 0f)
+            return;
+
+        Entity selected = null;
+        for (Entity entity : mainView.things)
+            if (entity != null && entity.selected && entity.getTransformation() != null)
+            {
+                selected = entity;
+                break;
+            }
+        if (selected == null)
+            return;
+
+        if (selectionGridModel == null)
+        {
+            float[] vertices = new float[22 * 2 * 3];
+            float[] textureCoords = new float[22 * 2 * 4];
+            float[] normals = new float[22 * 2 * 3];
+            int[] indices = new int[22 * 2];
+            int vertex = 0;
+            for (int line = 0; line <= 10; line++)
+            {
+                float coordinate = line - 5;
+                vertices[vertex * 3] = coordinate;
+                vertices[vertex * 3 + 1] = -5f;
+                normals[vertex * 3 + 2] = 1f;
+                indices[vertex] = vertex++;
+                vertices[vertex * 3] = coordinate;
+                vertices[vertex * 3 + 1] = 5f;
+                normals[vertex * 3 + 2] = 1f;
+                indices[vertex] = vertex++;
+
+                vertices[vertex * 3] = -5f;
+                vertices[vertex * 3 + 1] = coordinate;
+                normals[vertex * 3 + 2] = 1f;
+                indices[vertex] = vertex++;
+                vertices[vertex * 3] = 5f;
+                vertices[vertex * 3 + 1] = coordinate;
+                normals[vertex * 3 + 2] = 1f;
+                indices[vertex] = vertex++;
+            }
+
+            selectionGridModel = loader.loadModel(vertices, textureCoords, normals, indices);
+            selectionGridModel.primitive = GL11.GL_LINES;
+            selectionGridModel.material = new Material(new Vector4f(0.25f, 0.8f, 1f, 0.85f), 0f);
+            selectionGridModel.material.disableCulling(true);
+        }
+
+        Vector3f selectedPosition = selected.getTransformation().getTranslation(new Vector3f());
+        Matrix4f gridTransform = new Matrix4f().identity()
+                .translate(selectedPosition)
+                .scale(spacing, spacing, 1f);
+        Entity grid = new Entity(selectionGridModel, gridTransform, loader);
+        entityRenderer.throughWallEntities.add(grid);
+        GL11.glLineWidth(1.5f);
+    }
+
     public void render(MouseInput mouseInput, View3D mainView)
     {
         for(Runnable task : runInOglContextQueue)
@@ -285,6 +361,7 @@ public class RenderMan {
         if(!Config.DISABLE_SSAO)
             doSSAO(mainView);
         doOutlines();
+        renderSelectionGrid(mainView);
         entityRenderer.renderAfterPP(mainView);
 
         screenBuffer.blit(screenBuffer2,
