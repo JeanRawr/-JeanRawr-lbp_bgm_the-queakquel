@@ -910,12 +910,40 @@ public class MaterialEditing extends GuiScreen {
     public boolean onKey(int key, int scancode, int action, int mods) {
         boolean elementFocused = super.onKey(key, scancode, action, mods);
 
-        if((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && !elementFocused)
+        if((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && action == GLFW.GLFW_PRESS && !elementFocused)
         {
-            for(Entity entity : mainView.things)
+            for(int entityIndex = 0; entityIndex < mainView.things.size(); entityIndex++)
+            {
+                Entity entity = mainView.things.get(entityIndex);
                 if(entity.selected && ((Thing)entity).thing.hasPart(Part.SHAPE))
                 {
                     PShape shape = ((Thing)entity).thing.getPart(Part.SHAPE);
+
+                    // A generated mesh with no remaining vertices is not a valid editable
+                    // shape. Delete the owning thing instead of trying to remove an
+                    // already-empty polygon loop.
+                    boolean deletingAllVertices = shape.polygon != null
+                            && shape.polygon.vertices != null
+                            && !shape.polygon.vertices.length > 0
+                            && this.selectedVertices.size() >= shape.polygon.vertices.length;
+                    if(deletingAllVertices)
+                    {
+                        for(int vertex = 0; vertex < shape.polygon.vertices.length; vertex++)
+                            if(!this.selectedVertices.contains(vertex))
+                            {
+                                deletingAllVertices = false;
+                                break;
+                            }
+                    }
+
+                    if(deletingAllVertices)
+                    {
+                        mainView.deleteEntity(entityIndex);
+                        this.selectedVertices.clear();
+                        this.closest = -1;
+                        mainView.setCurrentScreen(previousScreen);
+                        return elementFocused;
+                    }
 
                     Collections.sort(this.selectedVertices, new Comparator<Integer>(){
                         @Override
@@ -970,6 +998,7 @@ public class MaterialEditing extends GuiScreen {
                     }
                     this.selectedVertices.clear();
                 }
+            }
             reloadMesh();
         }
 
