@@ -581,14 +581,14 @@ public class RLevel implements Resource
         if (world == null)
             throw new IllegalStateException("Cannot allocate a Thing UID without a world");
 
-        int highestUID = world.thingUIDCounter;
+        int highestUID = 0;
         if (world.things != null)
             for (Thing thing : world.things)
                 if (thing != null)
                     highestUID = Math.max(highestUID, thing.UID);
 
-        world.thingUIDCounter = highestUID + 1;
-        return world.thingUIDCounter;
+        world.thingUIDCounter = highestUID;
+        return ++world.thingUIDCounter;
     }
 
     public void addPlan(RPlan plan)
