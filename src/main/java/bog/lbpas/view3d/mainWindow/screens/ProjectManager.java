@@ -2504,6 +2504,11 @@ public class ProjectManager extends GuiScreen {
         world.things.add(exportWorldThing);
         world.things.addAll(exportThings);
         level.worldThing = exportWorldThing;
+
+        highestUID = 0;
+        for (Thing thing : world.things)
+            if (thing != null)
+                highestUID = Math.max(highestUID, thing.UID);
         world.thingUIDCounter = highestUID;
 
         byte compressionFlags = CompressionFlags.USE_NO_COMPRESSION;
