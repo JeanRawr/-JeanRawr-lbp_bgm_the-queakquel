@@ -577,7 +577,18 @@ public class RLevel implements Resource
 
     public int getNextUID()
     {
-        return ++((PWorld) this.worldThing.getPart(Part.WORLD)).thingUIDCounter;
+        PWorld world = this.worldThing == null ? null : this.worldThing.getPart(Part.WORLD);
+        if (world == null)
+            throw new IllegalStateException("Cannot allocate a Thing UID without a world");
+
+        int highestUID = world.thingUIDCounter;
+        if (world.things != null)
+            for (Thing thing : world.things)
+                if (thing != null)
+                    highestUID = Math.max(highestUID, thing.UID);
+
+        world.thingUIDCounter = highestUID + 1;
+        return world.thingUIDCounter;
     }
 
     public void addPlan(RPlan plan)
@@ -604,13 +615,14 @@ public class RLevel implements Resource
         plan.compressionFlags = 0x7;
         ArrayList<Thing> things = new ArrayList<>();
         PWorld world = this.worldThing.getPart(Part.WORLD);
-        for (Thing thing : world.things)
-        {
-            if (thing == this.worldThing) continue;
-            if (thing == world.backdrop) continue;
+        if (world.things != null)
+            for (Thing thing : world.things)
+            {
+                if (thing == null || thing == this.worldThing || thing == world.backdrop)
+                    continue;
 
-            things.add(thing);
-        }
+                things.add(thing);
+            }
 
         plan.setThings(things.toArray(Thing[]::new));
 
