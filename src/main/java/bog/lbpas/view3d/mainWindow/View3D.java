@@ -1483,44 +1483,48 @@ public class View3D implements ILogic {
     {
         float grid = getGridSnap();
         if (grid <= 0f)
-            return value;
+            return new Vector3f(value);
+
+        // The editor grid lies in the XY plane. Z is perpendicular to the grid
+        // and must remain freely movable rather than being quantized.
         return new Vector3f(
                 java.lang.Math.round(value.x / grid) * grid,
                 java.lang.Math.round(value.y / grid) * grid,
-                java.lang.Math.round(value.z / grid) * grid
+                value.z
         );
     }
 
     public void setSelectedPosition(Vector3f pos)
     {
-        boolean hasSelection = false;
         ArrayList<Integer> selected = new ArrayList<>();
 
-        for(int i = 0; i < things.size(); i++)
-            if(things.get(i).selected)
-            {
-                hasSelection = true;
+        for (int i = 0; i < things.size(); i++)
+            if (things.get(i) != null && things.get(i).selected)
                 selected.add(i);
-            }
 
-        if(selected.size() == 1)
-            for(int i : selected)
-            {
-                Vector3f snapped = snapToGrid(new Vector3f(pos));
-                things.get(i).setTransformation(things.get(i).getTransformation().setTranslation(snapped));
-            }
-        else
+        if (selected.isEmpty() || pos == null)
+            return;
+
+        if (selected.size() == 1)
         {
-            Vector3f avgpos = new Vector3f(getSelectedPosition());
+            Entity entity = things.get(selected.get(0));
+            Vector3f snapped = snapToGrid(new Vector3f(pos));
+            entity.setTransformation(entity.getTransformation().setTranslation(snapped));
+            return;
+        }
 
-            for(int i : selected)
-            {
-                Entity entity = things.get(i);
-                Vector3f curTransl = new Vector3f(entity.getTransformation().getTranslation(new Vector3f()));
-                Vector3f diff = new Vector3f(curTransl).sub(avgpos);
-                Vector3f target = new Vector3f(pos).add(diff);
-                entity.setTransformation(entity.getTransformation().setTranslation(snapToGrid(target)));
-            }
+        // Snap the selection pivot once, then translate every selected point by
+        // the same delta. Snapping each point independently changes the mesh
+        // shape and makes multi-point edits jump unpredictably.
+        Vector3f currentPivot = getSelectedPosition();
+        Vector3f snappedPivot = snapToGrid(new Vector3f(pos));
+        Vector3f delta = snappedPivot.sub(currentPivot);
+
+        for (int i : selected)
+        {
+            Entity entity = things.get(i);
+            Vector3f target = entity.getTransformation().getTranslation(new Vector3f()).add(delta);
+            entity.setTransformation(entity.getTransformation().setTranslation(target));
         }
     }
 
