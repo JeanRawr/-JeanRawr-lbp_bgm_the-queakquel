@@ -35,6 +35,7 @@ public class RenderMan {
     private static boolean isCulling = false;
 
     private ArrayList<Runnable> runInOglContextQueue;
+    private ObjectLoader loader;
 
     public RenderMan(WindowMan window)
     {
@@ -49,6 +50,7 @@ public class RenderMan {
 
     public void init(ObjectLoader loader) throws Exception
     {
+        this.loader = loader;
         runInOglContextQueue = new ArrayList<>();
         entityRenderer = new EntityRenderer(loader, this.window)
         {
@@ -319,7 +321,7 @@ public class RenderMan {
                 indices[vertex] = vertex++;
             }
 
-            selectionGridModel = loader.loadModel(vertices, textureCoords, normals, indices);
+            selectionGridModel = this.loader.loadModel(vertices, textureCoords, normals, indices);
             selectionGridModel.primitive = GL11.GL_LINES;
             selectionGridModel.material = new Material(new Vector4f(0.25f, 0.8f, 1f, 0.85f), 0f);
             selectionGridModel.material.disableCulling(true);
@@ -329,7 +331,7 @@ public class RenderMan {
         Matrix4f gridTransform = new Matrix4f().identity()
                 .translate(selectedPosition)
                 .scale(spacing, spacing, 1f);
-        Entity grid = new Entity(selectionGridModel, gridTransform, loader);
+        Entity grid = new Entity(selectionGridModel, gridTransform, this.loader);
         entityRenderer.throughWallEntities.add(grid);
         GL11.glLineWidth(1.5f);
     }
