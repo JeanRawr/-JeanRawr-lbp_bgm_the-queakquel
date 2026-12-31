@@ -1958,17 +1958,24 @@ public class View3D implements ILogic {
 
         int UID = 1;
 
-        for(Entity entity : this.things)
+        if (this.things == null)
+            return things;
+
+        for (Entity entity : this.things)
         {
-            if(!entity.selected && selectionOnly)
+            if (entity == null || (selectionOnly && !entity.selected))
+                continue;
+            if (!(entity instanceof bog.lbpas.view3d.core.types.Thing))
                 continue;
 
             Thing thing = ((bog.lbpas.view3d.core.types.Thing) entity).thing;
-            thing.UID = UID;
+            if (thing == null)
+                continue;
+
+            thing.UID = UID++;
             things.add(thing);
-            if(entity.selected)
+            if (entity.selected)
                 selectedThingsBuiltThingArray.add(thing.UID);
-            UID++;
         }
         return things;
     }
