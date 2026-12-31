@@ -924,7 +924,7 @@ public class MaterialEditing extends GuiScreen {
                     // already-empty polygon loop.
                     boolean deletingAllVertices = shape.polygon != null
                             && shape.polygon.vertices != null
-                            && !shape.polygon.vertices.length > 0
+                            && shape.polygon.vertices.length > 0
                             && this.selectedVertices.size() >= shape.polygon.vertices.length;
                     if(deletingAllVertices)
                     {
