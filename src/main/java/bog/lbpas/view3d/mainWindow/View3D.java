@@ -1455,6 +1455,40 @@ public class View3D implements ILogic {
         things.remove(index);
     }
 
+    public float getGridSnap()
+    {
+        if (ElementEditing == null || ElementEditing.gridSnap == null)
+            return 0f;
+
+        try
+        {
+            float value = Float.parseFloat(ElementEditing.gridSnap.getText().trim());
+            return Float.isFinite(value) && value > 0f ? value : 0f;
+        }
+        catch (Exception ignored)
+        {
+            return 0f;
+        }
+    }
+
+    public float snapToGrid(float value)
+    {
+        float grid = getGridSnap();
+        return grid <= 0f ? value : java.lang.Math.round(value / grid) * grid;
+    }
+
+    public Vector3f snapToGrid(Vector3f value)
+    {
+        float grid = getGridSnap();
+        if (grid <= 0f)
+            return value;
+        return new Vector3f(
+                java.lang.Math.round(value.x / grid) * grid,
+                java.lang.Math.round(value.y / grid) * grid,
+                java.lang.Math.round(value.z / grid) * grid
+        );
+    }
+
     public void setSelectedPosition(Vector3f pos)
     {
         boolean hasSelection = false;
@@ -1470,7 +1504,8 @@ public class View3D implements ILogic {
         if(selected.size() == 1)
             for(int i : selected)
             {
-                things.get(i).setTransformation(things.get(i).getTransformation().setTranslation(new Vector3f(pos)));
+                Vector3f snapped = snapToGrid(new Vector3f(pos));
+                things.get(i).setTransformation(things.get(i).getTransformation().setTranslation(snapped));
             }
         else
         {
@@ -1480,8 +1515,9 @@ public class View3D implements ILogic {
             {
                 Entity entity = things.get(i);
                 Vector3f curTransl = new Vector3f(entity.getTransformation().getTranslation(new Vector3f()));
-                Vector3f diff = new Vector3f(new Vector3f(curTransl).sub(avgpos, new Vector3f()));
-                entity.setTransformation(entity.getTransformation().setTranslation(new Vector3f(pos).add(diff, new Vector3f())));
+                Vector3f diff = new Vector3f(curTransl).sub(avgpos);
+                Vector3f target = new Vector3f(pos).add(diff);
+                entity.setTransformation(entity.getTransformation().setTranslation(snapToGrid(target)));
             }
         }
     }
