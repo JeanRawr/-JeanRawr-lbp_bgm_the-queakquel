@@ -1434,6 +1434,7 @@ public class View3D implements ILogic {
 
     public void deleteEntity(int index)
     {
+        undoRedo.clear();
         bog.lbpas.view3d.core.types.Thing thing = things.get(index);
         thing.cleanup();
 
