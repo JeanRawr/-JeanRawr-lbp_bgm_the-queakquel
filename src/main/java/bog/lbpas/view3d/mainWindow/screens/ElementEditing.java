@@ -141,7 +141,44 @@ public class ElementEditing extends GuiScreen {
 
         gridSnap = new Textbox("gridSnap", new Vector2f(80, gridControlY),
                 new Vector2f(76, gridControlHeight), renderer, loader, window)
-                .noLetters().noOthers().numberLimits(0f, Float.MAX_VALUE);
+        {
+            private boolean dragging;
+            private final Vector2f dragOffset = new Vector2f();
+
+            @Override
+            public void onClick(MouseInput mouseInput, Vector2d cursor, int button, int action,
+                                int mods, boolean overElement, boolean focusedOther)
+            {
+                if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                {
+                    if (action == GLFW.GLFW_PRESS && isMouseOverElement(cursor) && !overElement)
+                    {
+                        dragging = true;
+                        dragOffset.set((float) cursor.x - pos.x, (float) cursor.y - pos.y);
+                        setFocused(false);
+                    }
+                    else if (action == GLFW.GLFW_RELEASE)
+                        dragging = false;
+                }
+
+                super.onClick(mouseInput, cursor, button, action, mods, overElement, focusedOther);
+            }
+
+            @Override
+            public void onMouseMove(MouseInput mouseInput, double x, double y, boolean overElement)
+            {
+                if (dragging)
+                {
+                    pos.x = Math.clamp(3f, Math.max(3f, window.width - size.x - 3f),
+                            (float) x - dragOffset.x);
+                    pos.y = Math.clamp(getFontHeightHeader() + 7f,
+                            Math.max(getFontHeightHeader() + 7f, window.height - size.y - 3f),
+                            (float) y - dragOffset.y);
+                }
+
+                super.onMouseMove(mouseInput, x, y, overElement);
+            }
+        }.noLetters().noOthers().numberLimits(0f, Float.MAX_VALUE);
         gridSnap.setText("210");
 
         camPos = new DropDownTab("camPosition", "Camera position", new Vector2f(10, getFontHeightHeader() + 7 + 7), new Vector2f(160f * (getFontHeight() / 12f), getFontHeightHeader() + 4), renderer, loader, window) {
@@ -2022,8 +2059,10 @@ public class ElementEditing extends GuiScreen {
         float gridControlY = window.height - gridControlHeight * 2 - 10;
         gridSnapLabel.pos = new Vector2f(10, gridControlY);
         gridSnapLabel.size = new Vector2f(68, gridControlHeight);
-        gridSnap.pos = new Vector2f(80, gridControlY);
         gridSnap.size = new Vector2f(76, gridControlHeight);
+        gridSnap.pos.x = Math.clamp(3f, Math.max(3f, window.width - gridSnap.size.x - 3f), gridSnap.pos.x);
+        gridSnap.pos.y = Math.clamp(getFontHeightHeader() + 7f,
+                Math.max(getFontHeightHeader() + 7f, window.height - gridSnap.size.y - 3f), gridSnap.pos.y);
 
         undoButton.pos = new Vector2f(10, window.height - gridControlHeight - 6);
         undoButton.size = new Vector2f(64, gridControlHeight);
