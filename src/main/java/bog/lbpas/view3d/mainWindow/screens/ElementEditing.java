@@ -1,6 +1,7 @@
 package bog.lbpas.view3d.mainWindow.screens;
 
 import bog.lbpas.view3d.core.Texture;
+import bog.lbpas.view3d.core.UndoRedoManager;
 import bog.lbpas.view3d.core.Transformation3D;
 import bog.lbpas.view3d.core.types.Entity;
 import bog.lbpas.view3d.mainWindow.ConstantTextures;
@@ -103,6 +104,9 @@ public class ElementEditing extends GuiScreen {
 
     public ButtonImage preview;
     public ButtonImage frontView;
+    public Button undoButton;
+    public Button redoButton;
+    private java.util.List<UndoRedoManager.ThingState> transformBefore;
 
     public DropDownTab currentSelection;
     public Textbox selectionName;
@@ -1593,8 +1597,35 @@ public class ElementEditing extends GuiScreen {
         this.guiElements.add(scale);
         this.guiElements.add(preview);
         this.guiElements.add(frontView);
+        undoButton = new Button("undoButton", "Undo", new Vector2f(10, window.height - gridControlHeight - 6), new Vector2f(64, gridControlHeight), renderer, loader, window) {
+            @Override
+            public void clickedButton(int button, int action, int mods) {
+                if (button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_PRESS)
+                    mainView.undoRedo.undo();
+            }
+        };
+        redoButton = new Button("redoButton", "Redo", new Vector2f(79, window.height - gridControlHeight - 6), new Vector2f(64, gridControlHeight), renderer, loader, window) {
+            @Override
+            public void clickedButton(int button, int action, int mods) {
+                if (button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_PRESS)
+                    mainView.undoRedo.redo();
+            }
+        };
+
+        this.guiElements.add(loadedEntitiesHitbox);
+        this.guiElements.add(loadedEntities);
+        this.guiElements.add(loadPlanElements);
+        this.guiElements.add(loadedSearchPanel);
+        this.guiElements.add(listEditPanel);
+        this.guiElements.add(move);
+        this.guiElements.add(rotate);
+        this.guiElements.add(scale);
+        this.guiElements.add(preview);
+        this.guiElements.add(frontView);
         this.guiElements.add(gridSnapLabel);
         this.guiElements.add(gridSnap);
+        this.guiElements.add(undoButton);
+        this.guiElements.add(redoButton);
 
         this.guiElements.add(camPos);
         this.guiElements.add(currentSelection);
@@ -1993,6 +2024,11 @@ public class ElementEditing extends GuiScreen {
         gridSnap.pos = new Vector2f(80, gridControlY);
         gridSnap.size = new Vector2f(76, gridControlHeight);
 
+        undoButton.pos = new Vector2f(10, window.height - gridControlHeight - 6);
+        undoButton.size = new Vector2f(64, gridControlHeight);
+        redoButton.pos = new Vector2f(79, window.height - gridControlHeight - 6);
+        redoButton.size = new Vector2f(64, gridControlHeight);
+
         move.size = new Vector2f(btnSize);
         move.imageSize = new Vector2f(imgSize);
         rotate.size = new Vector2f(btnSize);
@@ -2027,7 +2063,18 @@ public class ElementEditing extends GuiScreen {
             if (element.isMouseOverElement(mouseInput.currentPos))
                 overElement = true;
 
-        elementTool.onClick(mouseInput, button, action, mods, window, mainView.camera);
+        boolean toolHandled = elementTool.onClick(mouseInput, button, action, mods, window, mainView.camera);
+
+        if (button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_PRESS && toolHandled)
+            transformBefore = UndoRedoManager.captureSelected(mainView.things);
+
+        if (button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_RELEASE && transformBefore != null)
+        {
+            java.util.List<UndoRedoManager.ThingState> transformAfter =
+                    UndoRedoManager.captureSelected(mainView.things);
+            mainView.undoRedo.record(new UndoRedoManager.TransformEdit(transformBefore, transformAfter));
+            transformBefore = null;
+        }
 
         if(!overElement && button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_PRESS && !elementTool.isSelected())
         {
