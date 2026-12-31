@@ -55,6 +55,8 @@ import java.util.concurrent.CompletableFuture;
 public class ElementEditing extends GuiScreen {
 
     public Transformation3D.Tool elementTool;
+    public Textbox gridSnap;
+    private Element gridSnapLabel;
     View3D mainView;
 
     public ElementEditing(View3D mainView)
@@ -112,6 +114,30 @@ public class ElementEditing extends GuiScreen {
 
     public void init() {
         elementTool = new Transformation3D.Tool(loader);
+
+        float gridControlHeight = getFontHeightHeader() + 4;
+        float gridControlY = window.height - gridControlHeight * 2 - 10;
+        gridSnapLabel = new Element()
+        {
+            @Override
+            public void draw(MouseInput mouseInput, boolean overOther)
+            {
+                super.draw(mouseInput, overOther);
+                renderer.drawString("Grid Snap:", Config.FONT_COLOR,
+                        Math.round(pos.x), Math.round(pos.y + size.y / 2f - getFontHeight() / 2f));
+            }
+        };
+        gridSnapLabel.id = "gridSnapLabel";
+        gridSnapLabel.pos = new Vector2f(10, gridControlY);
+        gridSnapLabel.size = new Vector2f(68, gridControlHeight);
+        gridSnapLabel.renderer = renderer;
+        gridSnapLabel.loader = loader;
+        gridSnapLabel.window = window;
+
+        gridSnap = new Textbox("gridSnap", new Vector2f(80, gridControlY),
+                new Vector2f(76, gridControlHeight), renderer, loader, window)
+                .noLetters().noOthers().numberLimits(0f, Float.MAX_VALUE);
+        gridSnap.setText("210");
 
         camPos = new DropDownTab("camPosition", "Camera position", new Vector2f(10, getFontHeightHeader() + 7 + 7), new Vector2f(160f * (getFontHeight() / 12f), getFontHeightHeader() + 4), renderer, loader, window) {
             @Override
@@ -1567,6 +1593,8 @@ public class ElementEditing extends GuiScreen {
         this.guiElements.add(scale);
         this.guiElements.add(preview);
         this.guiElements.add(frontView);
+        this.guiElements.add(gridSnapLabel);
+        this.guiElements.add(gridSnap);
 
         this.guiElements.add(camPos);
         this.guiElements.add(currentSelection);
@@ -1957,6 +1985,13 @@ public class ElementEditing extends GuiScreen {
         scale.pos.y = getFontHeightHeader() + 7 * 4 + btnSize * 2;
         preview.pos.y = getFontHeightHeader() + 7 * 5 + btnSize * 3;
         frontView.pos.y = getFontHeightHeader() + 7 * 6 + btnSize * 4;
+
+        float gridControlHeight = getFontHeightHeader() + 4;
+        float gridControlY = window.height - gridControlHeight * 2 - 10;
+        gridSnapLabel.pos = new Vector2f(10, gridControlY);
+        gridSnapLabel.size = new Vector2f(68, gridControlHeight);
+        gridSnap.pos = new Vector2f(80, gridControlY);
+        gridSnap.size = new Vector2f(76, gridControlHeight);
 
         move.size = new Vector2f(btnSize);
         move.imageSize = new Vector2f(imgSize);
