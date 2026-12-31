@@ -729,13 +729,17 @@ public class MaterialEditing extends GuiScreen {
         Matrix4f inverseTransform = new Matrix4f(transform).invert();
 
         Vector3f pivot = new Vector3f();
+        int validVertexCount = 0;
         for (int index : selectedVertices)
         {
             if (index < 0 || index >= shape.polygon.vertices.length)
                 continue;
             pivot.add(new Vector3f(shape.polygon.vertices[index]).mulProject(transform));
+            validVertexCount++;
         }
-        pivot.div(selectedVertices.size());
+        if (validVertexCount == 0)
+            return;
+        pivot.div(validVertexCount);
 
         // Snap the selected group pivot once and apply the same world-space
         // translation to every vertex. Snapping vertices individually distorts
