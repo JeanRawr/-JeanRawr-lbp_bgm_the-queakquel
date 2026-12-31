@@ -628,20 +628,8 @@ public class MaterialEditing extends GuiScreen {
 
                                         if(currentPosOnZ != null)
                                         {
-                                            for (int i : this.selectedVertices)
-                                            {
-                                                Vector3f position = new Vector3f(shape.polygon.vertices[i]);
-
-                                                Matrix4f m = new Matrix4f(entity.getTransformation());
-
-                                                position.mulProject(m);
-                                                position.x += currentPosOnZ.x - vertexTool.initPosXY.x;
-                                                position.set(mainView.snapToGrid(position));
-                                                position.mulProject(m.invert());
-
-                                                shape.polygon.vertices[i] = position;
-                                                reloadMesh();
-                                            }
+                                            moveSelectedVertices(entity,
+                                                    new Vector3f(currentPosOnZ.x - vertexTool.initPosXY.x, 0, 0));
 
                                             vertexTool.initPosXY = currentPosOnZ;
                                         }
@@ -655,20 +643,8 @@ public class MaterialEditing extends GuiScreen {
                                         {
                                             Vector3f pos = Utils.getClosestPointOnLine(worldPos, new Vector3f(1, 0, 0), intersection);
 
-                                            for (int i : this.selectedVertices)
-                                            {
-                                                Vector3f position = new Vector3f(shape.polygon.vertices[i]);
-
-                                                Matrix4f m = new Matrix4f(entity.getTransformation());
-
-                                                position.mulProject(m);
-                                                position.x += (pos.x - vertexTool.initPosX.x);
-                                                position.set(mainView.snapToGrid(position));
-                                                position.mulProject(m.invert());
-
-                                                shape.polygon.vertices[i] = position;
-                                                reloadMesh();
-                                            }
+                                            moveSelectedVertices(entity,
+                                                    new Vector3f(pos.x - vertexTool.initPosX.x, 0, 0));
                                             vertexTool.initPosX = pos;
                                         }
                                     }
@@ -682,20 +658,8 @@ public class MaterialEditing extends GuiScreen {
 
                                         if(currentPosOnZ != null)
                                         {
-                                            for (int i : this.selectedVertices)
-                                            {
-                                                Vector3f position = new Vector3f(shape.polygon.vertices[i]);
-
-                                                Matrix4f m = new Matrix4f(entity.getTransformation());
-
-                                                position.mulProject(m);
-                                                position.y += currentPosOnZ.y - vertexTool.initPosXY.y;
-                                                position.set(mainView.snapToGrid(position));
-                                                position.mulProject(m.invert());
-
-                                                shape.polygon.vertices[i] = position;
-                                                reloadMesh();
-                                            }
+                                            moveSelectedVertices(entity,
+                                                    new Vector3f(0, currentPosOnZ.y - vertexTool.initPosXY.y, 0));
 
                                             vertexTool.initPosXY = currentPosOnZ;
                                         }
@@ -709,20 +673,8 @@ public class MaterialEditing extends GuiScreen {
                                         {
                                             Vector3f pos = Utils.getClosestPointOnLine(worldPos, new Vector3f(0, 1, 0), intersection);
 
-                                            for (int i : this.selectedVertices)
-                                            {
-                                                Vector3f position = new Vector3f(shape.polygon.vertices[i]);
-
-                                                Matrix4f m = new Matrix4f(entity.getTransformation());
-
-                                                position.mulProject(m);
-                                                position.y += (pos.y - vertexTool.initPosY.y);
-                                                position.set(mainView.snapToGrid(position));
-                                                position.mulProject(m.invert());
-
-                                                shape.polygon.vertices[i] = position;
-                                                reloadMesh();
-                                            }
+                                            moveSelectedVertices(entity,
+                                                    new Vector3f(0, pos.y - vertexTool.initPosY.y, 0));
                                             vertexTool.initPosY = pos;
                                         }
                                     }
@@ -734,21 +686,10 @@ public class MaterialEditing extends GuiScreen {
 
                                     if(currentPosOnZ != null)
                                     {
-                                        for (int i : this.selectedVertices)
-                                        {
-                                            Vector3f position = new Vector3f(shape.polygon.vertices[i]);
-
-                                            Matrix4f m = new Matrix4f(entity.getTransformation());
-
-                                            position.mulProject(m);
-                                            position.x += currentPosOnZ.x - vertexTool.initPosXY.x;
-                                            position.y += currentPosOnZ.y - vertexTool.initPosXY.y;
-                                            position.set(mainView.snapToGrid(position));
-                                            position.mulProject(m.invert());
-
-                                            shape.polygon.vertices[i] = position;
-                                            reloadMesh();
-                                        }
+                                        moveSelectedVertices(entity, new Vector3f(
+                                                currentPosOnZ.x - vertexTool.initPosXY.x,
+                                                currentPosOnZ.y - vertexTool.initPosXY.y,
+                                                0));
 
                                         vertexTool.initPosXY = currentPosOnZ;
                                     }
@@ -776,6 +717,44 @@ public class MaterialEditing extends GuiScreen {
 
         bevelDataTab.size = new Vector2f(350f * (getFontHeight() / 12f), getFontHeight() + 4);
         shapeDataTab.size = new Vector2f(200f * (getFontHeight() / 12f), getFontHeight() + 4);
+    }
+
+    private void moveSelectedVertices(Entity entity, Vector3f requestedWorldDelta)
+    {
+        if (entity == null || requestedWorldDelta == null || selectedVertices == null ||
+                selectedVertices.isEmpty())
+            return;
+
+        Matrix4f transform = new Matrix4f(entity.getTransformation());
+        Matrix4f inverseTransform = new Matrix4f(transform).invert();
+
+        Vector3f pivot = new Vector3f();
+        for (int index : selectedVertices)
+        {
+            if (index < 0 || index >= shape.polygon.vertices.length)
+                continue;
+            pivot.add(new Vector3f(shape.polygon.vertices[index]).mulProject(transform));
+        }
+        pivot.div(selectedVertices.size());
+
+        // Snap the selected group pivot once and apply the same world-space
+        // translation to every vertex. Snapping vertices individually distorts
+        // the polygon whenever its points have different grid remainders.
+        Vector3f snappedPivot = mainView.snapToGrid(new Vector3f(pivot).add(requestedWorldDelta));
+        Vector3f snappedDelta = snappedPivot.sub(pivot);
+
+        for (int index : selectedVertices)
+        {
+            if (index < 0 || index >= shape.polygon.vertices.length)
+                continue;
+
+            Vector3f worldPosition = new Vector3f(shape.polygon.vertices[index])
+                    .mulProject(transform)
+                    .add(snappedDelta);
+            shape.polygon.vertices[index] = worldPosition.mulProject(inverseTransform);
+        }
+
+        reloadMesh();
     }
 
     @Override
