@@ -2458,30 +2458,53 @@ public class ProjectManager extends GuiScreen {
     {
         RLevel level = new RLevel();
 
-        ArrayList<Thing> things = includeThings ? mainView.buildThingArrayList(selectionOnlyExportBin.isChecked) : new ArrayList<>();
+        ArrayList<Thing> sourceThings = includeThings
+                ? mainView.buildThingArrayList(selectionOnlyExportBin != null && selectionOnlyExportBin.isChecked)
+                : new ArrayList<>();
 
-        level.worldThing = this.worldThing;
+        Thing exportWorldThing = this.worldThing;
+        if (exportWorldThing == null || !exportWorldThing.hasPart(Part.WORLD))
+            exportWorldThing = level.worldThing;
 
-        boolean hasWorldThing = false;
-        for(int i = 0; i < things.size(); i++)
-            if(things.get(i).hasPart(Part.WORLD))
+        ArrayList<Thing> exportThings = new ArrayList<>();
+        boolean foundWorldThing = false;
+        int highestUID = exportWorldThing.UID;
+
+        if (sourceThings != null)
+        {
+            for (Thing thing : sourceThings)
             {
-                if(hasWorldThing)
-                    things.remove(i);
+                if (thing == null)
+                    continue;
 
-                level.worldThing = things.get(i);
-                hasWorldThing = true;
+                if (thing.hasPart(Part.WORLD))
+                {
+                    if (foundWorldThing)
+                        continue;
+
+                    exportWorldThing = thing;
+                    foundWorldThing = true;
+                }
+                else
+                {
+                    exportThings.add(thing);
+                }
+
+                highestUID = Math.max(highestUID, thing.UID);
             }
+        }
 
-        if(!level.worldThing.hasPart(Part.WORLD))
-            level.worldThing.setPart(Part.WORLD, new PWorld());
+        if (exportWorldThing == null)
+            exportWorldThing = level.worldThing;
+        if (!exportWorldThing.hasPart(Part.WORLD))
+            exportWorldThing.setPart(Part.WORLD, new PWorld());
 
-        PWorld world = level.worldThing.getPart(Part.WORLD);
-
-        world.things = things;
-        if(!hasWorldThing)
-            world.things.add(0, worldThing);
-        world.thingUIDCounter = world.things.get(world.things.size() - 1).UID;
+        PWorld world = exportWorldThing.getPart(Part.WORLD);
+        world.things = new ArrayList<>();
+        world.things.add(exportWorldThing);
+        world.things.addAll(exportThings);
+        level.worldThing = exportWorldThing;
+        world.thingUIDCounter = highestUID;
 
         byte compressionFlags = CompressionFlags.USE_NO_COMPRESSION;
         Utils.setBitwiseBool(compressionFlags, CompressionFlags.USE_COMPRESSED_INTEGERS, compressionFlagsIntBin.isChecked);
