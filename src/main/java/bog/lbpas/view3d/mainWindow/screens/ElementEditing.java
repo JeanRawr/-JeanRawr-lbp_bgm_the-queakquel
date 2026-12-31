@@ -107,6 +107,7 @@ public class ElementEditing extends GuiScreen {
     public Button undoButton;
     public Button redoButton;
     private java.util.List<UndoRedoManager.ThingState> transformBefore;
+    private final Vector3f gridSnapRemainder = new Vector3f();
 
     public DropDownTab currentSelection;
     public Textbox selectionName;
@@ -1679,7 +1680,7 @@ public class ElementEditing extends GuiScreen {
             {
                 case POSITION_X:
                 {
-                    Vector3f ppos = mainView.getSelectedPosition();
+                    Vector3f ppos = new Vector3f(mainView.getSelectedPosition()).add(gridSnapRemainder);
 
                     if(Config.FRONT_VIEW)
                     {
@@ -1687,7 +1688,7 @@ public class ElementEditing extends GuiScreen {
 
                         if(currentPosOnZ != null)
                         {
-                            mainView.setSelectedPosition(new Vector3f(ppos.x + (currentPosOnZ.x - elementTool.initPosXY.x), ppos.y, ppos.z));
+                            setGridSnappedPosition(new Vector3f(ppos.x + (currentPosOnZ.x - elementTool.initPosXY.x), ppos.y, ppos.z));
                             elementTool.initPosXY = currentPosOnZ;
                         }
                     }
@@ -1702,7 +1703,7 @@ public class ElementEditing extends GuiScreen {
                         if (intersection != null) {
                             Vector3f pos = Utils.getClosestPointOnLine(ppos, new Vector3f(1, 0, 0), intersection);
 
-                            mainView.setSelectedPosition(new Vector3f(ppos.x + (pos.x - elementTool.initPosX.x), ppos.y, ppos.z));
+                            setGridSnappedPosition(new Vector3f(ppos.x + (pos.x - elementTool.initPosX.x), ppos.y, ppos.z));
                             elementTool.initPosX = pos;
                         }
                     }
@@ -1710,7 +1711,7 @@ public class ElementEditing extends GuiScreen {
                 break;
                 case POSITION_Y:
                 {
-                    Vector3f ppos = mainView.getSelectedPosition();
+                    Vector3f ppos = new Vector3f(mainView.getSelectedPosition()).add(gridSnapRemainder);
 
                     if(Config.FRONT_VIEW)
                     {
@@ -1718,7 +1719,7 @@ public class ElementEditing extends GuiScreen {
 
                         if(currentPosOnZ != null)
                         {
-                            mainView.setSelectedPosition(new Vector3f(ppos.x, ppos.y + (currentPosOnZ.y - elementTool.initPosXY.y), ppos.z));
+                            setGridSnappedPosition(new Vector3f(ppos.x, ppos.y + (currentPosOnZ.y - elementTool.initPosXY.y), ppos.z));
                             elementTool.initPosXY = currentPosOnZ;
                         }
                     }
@@ -1733,7 +1734,7 @@ public class ElementEditing extends GuiScreen {
                         if (intersection != null) {
                             Vector3f pos = Utils.getClosestPointOnLine(ppos, new Vector3f(0, 1, 0), intersection);
 
-                            mainView.setSelectedPosition(new Vector3f(ppos.x, ppos.y + (pos.y - elementTool.initPosY.y), ppos.z));
+                            setGridSnappedPosition(new Vector3f(ppos.x, ppos.y + (pos.y - elementTool.initPosY.y), ppos.z));
                             elementTool.initPosY = pos;
                         }
                     }
@@ -1741,7 +1742,7 @@ public class ElementEditing extends GuiScreen {
                 break;
                 case POSITION_Z:
                 {
-                    Vector3f ppos = mainView.getSelectedPosition();
+                    Vector3f ppos = new Vector3f(mainView.getSelectedPosition()).add(gridSnapRemainder);
 
                     Vector3f normal = new Vector3f(new Vector3f(mainView.camera.getPos().x, mainView.camera.getPos().y, 0)).sub(new Vector3f(ppos.x, ppos.y, 0)).normalize();//new Vector3f(0, 0, 1);
 //                    Matrix3f rotationMatrix = new Matrix3f().rotateXYZ(-mainView.camera.getRotation().x, Math.toRadians(90), 0);
@@ -1752,43 +1753,43 @@ public class ElementEditing extends GuiScreen {
                     if(intersection != null)
                     {
                         Vector3f pos = Utils.getClosestPointOnLine(ppos, new Vector3f(0, 0, 1), intersection);
-                        mainView.setSelectedPosition(new Vector3f(ppos.x, ppos.y, ppos.z - (elementTool.initPosZ.z - pos.z)));
+                        setGridSnappedPosition(new Vector3f(ppos.x, ppos.y, ppos.z - (elementTool.initPosZ.z - pos.z)));
                         elementTool.initPosZ = pos;
                     }
                 }
                 break;
                 case POSITION_YZ:
                 {
-                    Vector3f ppos = mainView.getSelectedPosition();
+                    Vector3f ppos = new Vector3f(mainView.getSelectedPosition()).add(gridSnapRemainder);
                     Vector3f currentPosOnX = mouseInput.mousePicker.getPointOnPlaneX(ppos.x);
 
                     if(currentPosOnX != null && ppos != null && elementTool.initPosYZ != null)
                     {
-                        mainView.setSelectedPosition(new Vector3f(ppos.x, ppos.y + (currentPosOnX.y - elementTool.initPosYZ.y), ppos.z + (currentPosOnX.z - elementTool.initPosYZ.z)));
+                        setGridSnappedPosition(new Vector3f(ppos.x, ppos.y + (currentPosOnX.y - elementTool.initPosYZ.y), ppos.z + (currentPosOnX.z - elementTool.initPosYZ.z)));
                         elementTool.initPosYZ = currentPosOnX;
                     }
                 }
                 break;
                 case POSITION_ZX:
                 {
-                    Vector3f ppos = mainView.getSelectedPosition();
+                    Vector3f ppos = new Vector3f(mainView.getSelectedPosition()).add(gridSnapRemainder);
                     Vector3f currentPosOnY = mouseInput.mousePicker.getPointOnPlaneY(ppos.y);
 
                     if(currentPosOnY != null && ppos != null && elementTool.initPosZX != null)
                     {
-                        mainView.setSelectedPosition(new Vector3f(ppos.x + (currentPosOnY.x - elementTool.initPosZX.x), ppos.y, ppos.z + (currentPosOnY.z - elementTool.initPosZX.z)));
+                        setGridSnappedPosition(new Vector3f(ppos.x + (currentPosOnY.x - elementTool.initPosZX.x), ppos.y, ppos.z + (currentPosOnY.z - elementTool.initPosZX.z)));
                         elementTool.initPosZX = currentPosOnY;
                     }
                 }
                 break;
                 case POSITION_XY:
                 {
-                    Vector3f ppos = mainView.getSelectedPosition();
+                    Vector3f ppos = new Vector3f(mainView.getSelectedPosition()).add(gridSnapRemainder);
                     Vector3f currentPosOnZ = mouseInput.mousePicker.getPointOnPlaneZ(ppos.z);
 
                     if(currentPosOnZ != null && ppos != null && elementTool.initPosXY != null)
                     {
-                        mainView.setSelectedPosition(new Vector3f(ppos.x + (currentPosOnZ.x - elementTool.initPosXY.x), ppos.y + (currentPosOnZ.y - elementTool.initPosXY.y), ppos.z));
+                        setGridSnappedPosition(new Vector3f(ppos.x + (currentPosOnZ.x - elementTool.initPosXY.x), ppos.y + (currentPosOnZ.y - elementTool.initPosXY.y), ppos.z));
                         elementTool.initPosXY = currentPosOnZ;
                     }
                 }
@@ -2044,6 +2045,12 @@ public class ElementEditing extends GuiScreen {
         //todo
     }
 
+    private void setGridSnappedPosition(Vector3f desiredPosition)
+    {
+        mainView.setSelectedPosition(desiredPosition);
+        gridSnapRemainder.set(desiredPosition).sub(mainView.getSelectedPosition());
+    }
+
     @Override
     public boolean onClick(MouseInput mouseInput, int button, int action, int mods) {
         boolean onclick = super.onClick(mouseInput, button, action, mods);
@@ -2066,7 +2073,10 @@ public class ElementEditing extends GuiScreen {
         boolean toolHandled = elementTool.onClick(mouseInput, button, action, mods, window, mainView.camera);
 
         if (button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_PRESS && toolHandled)
+        {
+            gridSnapRemainder.zero();
             transformBefore = UndoRedoManager.captureSelected(mainView.things);
+        }
 
         if (button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_RELEASE && transformBefore != null)
         {
@@ -2074,6 +2084,7 @@ public class ElementEditing extends GuiScreen {
                     UndoRedoManager.captureSelected(mainView.things);
             mainView.undoRedo.record(new UndoRedoManager.TransformEdit(transformBefore, transformAfter));
             transformBefore = null;
+            gridSnapRemainder.zero();
         }
 
         if(!overElement && button == GLFW.GLFW_MOUSE_BUTTON_1 && action == GLFW.GLFW_PRESS && !elementTool.isSelected())
