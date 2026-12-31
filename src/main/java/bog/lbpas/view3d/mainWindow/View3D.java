@@ -49,6 +49,7 @@ import java.util.Random;
  */
 public class View3D implements ILogic {
 
+    public final UndoRedoManager undoRedo = new UndoRedoManager();
     public RenderMan renderer;
     public WindowMan window;
     public ObjectLoader loader;
