@@ -309,20 +309,26 @@ public class MaterialEditing extends GuiScreen {
 
                     Vector2f xp = xPos.setTextboxValueFloat(Utils.round(x, 3));
                     if (xp.y == 1)
+                    {
+                        float snappedX = mainView.snapToGrid(xp.x);
                         for(int index : this.selectedVertices)
                         {
                             Vector3f vpos = new Vector3f(shape.polygon.vertices[index]).mulProject(entity.getTransformation(), new Vector3f());
                             Vector3f offset = vpos.sub(new Vector3f(x, y, vpos.z), new Vector3f());
-                            shape.polygon.vertices[index] = new Vector3f(xp.x + offset.x, vpos.y, vpos.z).mulProject(new Matrix4f(entity.getTransformation()).invert());
+                            shape.polygon.vertices[index] = new Vector3f(snappedX + offset.x, vpos.y, vpos.z).mulProject(new Matrix4f(entity.getTransformation()).invert());
                         }
+                    }
                     Vector2f yp = yPos.setTextboxValueFloat(Utils.round(y, 3));
                     if (yp.y == 1)
+                    {
+                        float snappedY = mainView.snapToGrid(yp.x);
                         for(int index : this.selectedVertices)
                         {
                             Vector3f vpos = new Vector3f(shape.polygon.vertices[index]).mulProject(entity.getTransformation(), new Vector3f());
                             Vector3f offset = vpos.sub(new Vector3f(x, y, vpos.z), new Vector3f());
-                            shape.polygon.vertices[index] = new Vector3f(vpos.x, yp.x + offset.y, vpos.z).mulProject(new Matrix4f(entity.getTransformation()).invert());
+                            shape.polygon.vertices[index] = new Vector3f(vpos.x, snappedY + offset.y, vpos.z).mulProject(new Matrix4f(entity.getTransformation()).invert());
                         }
+                    }
                 }
                 else
                 {
@@ -630,6 +636,7 @@ public class MaterialEditing extends GuiScreen {
 
                                                 position.mulProject(m);
                                                 position.x += currentPosOnZ.x - vertexTool.initPosXY.x;
+                                                position.set(mainView.snapToGrid(position));
                                                 position.mulProject(m.invert());
 
                                                 shape.polygon.vertices[i] = position;
@@ -656,6 +663,7 @@ public class MaterialEditing extends GuiScreen {
 
                                                 position.mulProject(m);
                                                 position.x += (pos.x - vertexTool.initPosX.x);
+                                                position.set(mainView.snapToGrid(position));
                                                 position.mulProject(m.invert());
 
                                                 shape.polygon.vertices[i] = position;
@@ -682,6 +690,7 @@ public class MaterialEditing extends GuiScreen {
 
                                                 position.mulProject(m);
                                                 position.y += currentPosOnZ.y - vertexTool.initPosXY.y;
+                                                position.set(mainView.snapToGrid(position));
                                                 position.mulProject(m.invert());
 
                                                 shape.polygon.vertices[i] = position;
@@ -708,6 +717,7 @@ public class MaterialEditing extends GuiScreen {
 
                                                 position.mulProject(m);
                                                 position.y += (pos.y - vertexTool.initPosY.y);
+                                                position.set(mainView.snapToGrid(position));
                                                 position.mulProject(m.invert());
 
                                                 shape.polygon.vertices[i] = position;
@@ -733,6 +743,7 @@ public class MaterialEditing extends GuiScreen {
                                             position.mulProject(m);
                                             position.x += currentPosOnZ.x - vertexTool.initPosXY.x;
                                             position.y += currentPosOnZ.y - vertexTool.initPosXY.y;
+                                            position.set(mainView.snapToGrid(position));
                                             position.mulProject(m.invert());
 
                                             shape.polygon.vertices[i] = position;
